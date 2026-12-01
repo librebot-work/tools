@@ -474,7 +474,10 @@ recreate that configuration when a release is ready.
   (`action` | `notable`, requires a summary) and the shared
   `validateUpgradeNote` contract helper; 0.4.18 requires explicit read-only
   `deciderActions` per trigger and exports `DECIDER_READ_CAPABILITIES`;
-  0.5.4 adds bot-definition selection limits for native connectors.
+  0.5.4 adds bot-definition selection limits for native connectors;
+  0.5.6 adds a non-fatal warning when explicitly allowed WhatsApp action modes
+  leave no matching read and write pair (`originating_chat` on both sides,
+  or `selected_chats` with `fixed_allowlist`).
 - Clock triggers use `kind: cron`, `eventTypes: [cron.tick]`, and the usual
   `key`, `label`, `deciderInstructions`, and `deciderActions`. An optional
   `schedule: { expression: "0 9 * * 1-5", timeZone: America/New_York }`

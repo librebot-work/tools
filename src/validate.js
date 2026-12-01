@@ -709,6 +709,16 @@ export function validateActions(input, sink, file) {
       err(sink, file, `${field}.capabilities`, "write_issue_artifacts requires read_issue_artifacts in the same action group");
     }
     const limits = validateSelectionLimits(entry, ACTION_SELECTION_FIELDS, capabilities, field, sink, file);
+    const readModes = limits.context?.allow;
+    const writeModes = limits.outbound?.allow;
+    if (
+      Array.isArray(readModes) && readModes.length && readModes.every(mode => WHATSAPP_CONTEXT_MODES.includes(mode)) &&
+      Array.isArray(writeModes) && writeModes.length && writeModes.every(mode => WHATSAPP_OUTBOUND_MODES.includes(mode)) &&
+      !(readModes.includes("originating_chat") && writeModes.includes("originating_chat")) &&
+      !(readModes.includes("selected_chats") && writeModes.includes("fixed_allowlist"))
+    ) {
+      warn(sink, file, field, `WhatsApp action "${key}" allows different modes for reading vs. sending or reacting. If you meant to use the same chat, allow originating_chat in both context and outbound, or pair context selected_chats with outbound fixed_allowlist for fixed chats.`);
+    }
     const outboundDefaults = validateOutboundDefaults(entry, capabilities, field, sink, file);
     out.push({ key, kind: entry.kind, ...(label === undefined ? {} : { label }), capabilities: [...capabilities], ...limits, ...(outboundDefaults === undefined ? {} : { outboundDefaults }) });
   });
