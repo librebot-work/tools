@@ -351,6 +351,10 @@ through `npx --package=... librebot`.
 
 ## Publishing
 
+**A release is published only by pushing its `v<version>` tag.** Merging a
+version bump to `main` publishes nothing. Do the steps below in one go: a
+version on `main` without its tag and npm release is unfinished.
+
 Releases use `.github/workflows/publish.yml` on GitHub-hosted runners with npm
 trusted publishing (OIDC). No npm token or per-release browser approval is needed.
 The npm package's Trusted Publisher must authorize organization `librebot-work`,
@@ -358,7 +362,8 @@ repository `tools`, workflow filename `publish.yml`, with direct `npm publish`
 allowed and no environment name.
 
 Publish every tools release to npm through this workflow. A Git tag or local
-tarball is not a distribution channel for Librebot or bot authors.
+tarball is not a distribution channel for Librebot or bot authors; never vendor
+a tarball into the platform in place of an npm release.
 
 1. Update `package.json` and `package-lock.json` to a new stable version
    (`npm version <version> --no-git-tag-version`), then run `npm ci --ignore-scripts`,
@@ -381,6 +386,9 @@ tarball is not a distribution channel for Librebot or bot authors.
    npm view librebot-tools@0.4.13 version --prefer-online
    npm view librebot-tools dist-tags --json --prefer-online
    ```
+
+4. Adopt the release in the platform only after npm serves it: pin the exact
+   npm version (not a `file:` tarball) and run its `scripts/authoring-sync.mjs`.
 
 Do not run `npm login` or `npm publish` locally. If CI reports success but
 the registry does not yet serve the release, verify registry availability
