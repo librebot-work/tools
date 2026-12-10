@@ -4,7 +4,7 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { stringify as stringifyYaml } from "yaml";
-import { validateUpgradeNote } from "./contract.js";
+import { EXECUTION_CLASSES, isExecutionClass, validateUpgradeNote } from "./contract.js";
 import { toBytes } from "./util.js";
 import { DEFAULT_ICON, iconPath, validateIcon } from "./icon.js";
 
@@ -130,6 +130,9 @@ export function exportBotFiles(
   // server-resolved sourceCommit/sourceTag (or visibility) on a stored Bot
   // are never written back to source.
   validateUpgradeNote(draft.upgradeSummary, draft.upgradePriority);
+  if (draft.recommendedExecutionClass !== undefined && !isExecutionClass(draft.recommendedExecutionClass)) {
+    throw new Error(`recommendedExecutionClass must be one of ${EXECUTION_CLASSES.join(", ")}`);
+  }
   const readme = draft.readme.trim();
   if (readme.length > 100000) {
     throw new Error("draft readme is too long (max 100000 chars)");
@@ -179,6 +182,7 @@ export function exportBotFiles(
   files["bot.yaml"] = stringifyYaml({
     formatVersion: 1,
     description: description ?? "",
+    ...(draft.recommendedExecutionClass !== undefined ? { recommendedExecutionClass: draft.recommendedExecutionClass } : {}),
     ...(typeof draft.upgradeSummary === "string" ? { upgradeSummary: draft.upgradeSummary.trim() } : {}),
     ...(draft.upgradePriority === "action" || draft.upgradePriority === "notable" ? { upgradePriority: draft.upgradePriority } : {}),
     ...(draft.icon !== undefined ? { icon: `./${iconPath(draft.icon)}` } : {}),

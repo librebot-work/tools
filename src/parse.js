@@ -11,7 +11,7 @@ import { checkSourcesLock, parseSourcesYaml } from "./skills-lock.js";
 import { sha256Hex, toBytes } from "./util.js";
 import { vendorContentHash } from "./skills-import.js";
 import { iconPath, validateIcon } from "./icon.js";
-import { FORMAT_VERSION, validateUpgradeNote } from "./contract.js";
+import { EXECUTION_CLASSES, FORMAT_VERSION, isExecutionClass, validateUpgradeNote } from "./contract.js";
 import {
   entryId,
   requiredString,
@@ -37,6 +37,7 @@ const KNOWLEDGE_INDEX = "knowledge/README.md";
 const TOP_LEVEL_KEYS = [
   "formatVersion",
   "description",
+  "recommendedExecutionClass",
   "upgradeSummary",
   "upgradePriority",
   "icon",
@@ -289,6 +290,10 @@ export async function validateFiles(input) {
       field: message.startsWith("upgradePriority") ? "upgradePriority" : "upgradeSummary",
       message,
     });
+  }
+  const { recommendedExecutionClass } = botDoc;
+  if (recommendedExecutionClass !== undefined && !isExecutionClass(recommendedExecutionClass)) {
+    errors.push({ file: FILE_BOT_YAML, field: "recommendedExecutionClass", message: `must be one of ${EXECUTION_CLASSES.join(", ")}` });
   }
   let icon;
   if (botDoc.icon !== undefined) {
@@ -615,6 +620,7 @@ export async function validateFiles(input) {
   }
   const draft = {
     description,
+    ...(recommendedExecutionClass !== undefined ? { recommendedExecutionClass } : {}),
     ...(upgradeSummary !== undefined ? { upgradeSummary } : {}),
     ...(upgradePriority !== undefined ? { upgradePriority } : {}),
     ...(icon ? { icon: `./${icon.path}` } : {}),

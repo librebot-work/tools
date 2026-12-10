@@ -78,6 +78,10 @@ Rules:
 - declared role. Custom roles never inherit workspace model defaults: every
 - custom role needs an explicit instance model binding, while defaults cover
 - the built-ins only.
+- Optional `recommendedExecutionClass` is `light`, `standard`, or `heavy-duty`.
+  It sets the initial suggestion for new installations only; owners can
+  override it and upgrades do not change their selection. Omit it to use
+  the platform default (`standard`).
 - Optional `completionJudge: { instructions, modelRole? }` enables authoritative
   automatic task completion using the task's full tools and capability boundary.
   Instructions must be non-empty (at most 20000 characters after trimming).

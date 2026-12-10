@@ -1,4 +1,7 @@
 export const FORMAT_VERSION: 1;
+export const EXECUTION_CLASSES: readonly ["light", "standard", "heavy-duty"];
+export type ExecutionClass = typeof EXECUTION_CLASSES[number];
+export function isExecutionClass(value: unknown): value is ExecutionClass;
 export const MODEL_ROLES: readonly ["default", "smol", "slow", "plan"];
 export const BUILT_IN_MODEL_ROLES: readonly ["default", "smol", "slow", "plan"];
 export const MAX_MODEL_ROLES: 8;

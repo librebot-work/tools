@@ -93,6 +93,12 @@ export const DECIDER_READ_CAPABILITIES = Object.freeze([
   "search_documents", "read_document", "search_spreadsheets", "read_spreadsheet", "search_events", "read_event",
 ]);
 
+export const EXECUTION_CLASSES = Object.freeze(["light", "standard", "heavy-duty"]);
+
+export function isExecutionClass(value) {
+  return EXECUTION_CLASSES.includes(value);
+}
+
 // Author-written release note for the next publish: one trimmed line of
 // plain text (1-280 Unicode code points). `upgradePriority` ("action" for a
 // concrete user step, "notable" for a material change needing no step)

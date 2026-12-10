@@ -1,5 +1,5 @@
 // Type definitions for librebot-tools (hand-written; no build step).
-import type { DeciderReadCapability, ModelRoleId, RepoCapability, WhatsAppCapability, WhatsAppOutboundDefaults, GoogleDocsCapability, GoogleSheetsCapability, GoogleCalendarCapability, GoogleDriveCapability } from "./contract.js";
+import type { DeciderReadCapability, ExecutionClass, ModelRoleId, RepoCapability, WhatsAppCapability, WhatsAppOutboundDefaults, GoogleDocsCapability, GoogleSheetsCapability, GoogleCalendarCapability, GoogleDriveCapability } from "./contract.js";
 import type { DRIVE_FOLDER_ACCESS_MODES, GOOGLE_FILE_ACCESS_MODES, WHATSAPP_CONTEXT_MODES, WHATSAPP_OUTBOUND_MODES, WHATSAPP_AUDIENCE_MODES, WHATSAPP_CHAT_KINDS } from "./contract.js";
 export * from "./contract.js";
 
@@ -69,6 +69,7 @@ export interface WhatsAppAudienceLimit { allow?: (typeof WHATSAPP_AUDIENCE_MODES
 
 export interface BotDraft extends BotUpgradeText {
   description: string;
+  recommendedExecutionClass?: ExecutionClass;
   botPrompt: string;
   /** User-facing documentation from root README.md, separate from the prompt and knowledge. */
   readme: string;

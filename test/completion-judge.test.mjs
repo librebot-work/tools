@@ -68,3 +68,31 @@ describe("optional completion judge source contract", () => {
     assert.equal(result.draft.completionJudge.instructions, "x".repeat(20000));
   });
 });
+
+describe("optional execution class recommendation", () => {
+  const withClass = (value) => {
+    const input = files();
+    input["bot.yaml"] += stringify({ recommendedExecutionClass: value });
+    return input;
+  };
+
+  it("round-trips valid recommendations and leaves omission untouched", async () => {
+    for (const value of ["light", "standard", "heavy-duty"]) {
+      const { restored } = await roundtrip(withClass(value));
+      assert.equal(restored.draft.recommendedExecutionClass, value);
+    }
+    const { restored, exported } = await roundtrip(files());
+    assert.equal(Object.hasOwn(restored.draft, "recommendedExecutionClass"), false);
+    assert.doesNotMatch(exported["bot.yaml"], /recommendedExecutionClass/);
+  });
+
+  it("rejects invalid values on import and export", async () => {
+    const { draft } = await parseBotFiles(files());
+    for (const value of ["", "fast", "Heavy-Duty", null, 20, false]) {
+      const result = await validateFiles(withClass(value));
+      assert.equal(result.ok, false);
+      assert.ok(result.errors.some((error) => error.field === "recommendedExecutionClass"));
+      assert.throws(() => exportBotFiles({ ...draft, recommendedExecutionClass: value }), /recommendedExecutionClass/);
+    }
+  });
+});
