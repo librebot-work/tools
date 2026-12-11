@@ -32,7 +32,7 @@ export function isModelRoleId(role) {
   return isBuiltInModelRole(role) || isCustomModelRoleId(role);
 }
 export const REPO_CAPABILITIES = Object.freeze([
-  "read_issue", "push_branch", "propose_change", "comment_issue",
+  "read_issue", "push_branch", "refresh_checkout", "propose_change", "comment_issue",
   "search_issues", "read_change_request", "read_repository",
   "update_issue_labels", "react_issue", "update_issue_body", "update_issue_title",
   "publish_attachments", "merge_change_request", "comment_change_request",

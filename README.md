@@ -211,7 +211,7 @@ grant of instance authority and does not remove those capabilities from normal
 tasks. `librebot preview` checks the source declarations, not installed
 bindings or permissions (`deciderActionAuthority: "not_evaluated"` in JSON).
 
-Action capabilities are `read_issue`, `push_branch`, `propose_change`,
+Action capabilities are `read_issue`, `push_branch`, `refresh_checkout`, `propose_change`,
 `comment_issue`, `search_issues`, `read_change_request`, `read_repository`,
 `update_issue_labels`, `react_issue`, `update_issue_body`, `update_issue_title`,
 `publish_attachments` (commits task-local SVG/PNG files to the dedicated
@@ -242,8 +242,16 @@ Long reports can use a task-relative `bodyPath` instead of inline `body`.
 Groups require at least one capability; at most 20 groups are accepted.
 API-only actions do not require workspace. Platform bindings select the provider,
 connection, numeric repository identity, and optional checkout independently.
-`push_branch` requires a bound matching checkout. Native `repo_*` tools select
+`push_branch` and `refresh_checkout` require a bound matching checkout. Native `repo_*` tools select
 the declared group through required `action`, never a freeform repository.
+
+`refresh_checkout` is a normal-task capability, not a `deciderActions` read.
+`repo_refresh_checkout({action, branch?})` refreshes the selected
+`origin/<branch>` on GitHub or GitLab. Omit `branch` for the current default
+or use `configured` for the workspace's explicitly bound branch. The tool
+keeps the configured history depth and leaves HEAD, staged work, files, and
+the remote repository unchanged. It neither exposes Git credentials nor
+updates a pull or merge request.
 
 Semantic trigger events are `issue.opened`, `issue.updated`, `issue.closed`,
 `issue.reopened`, `issue.comment.created`, `issue.comment.updated`,

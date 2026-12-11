@@ -72,10 +72,19 @@ describe("semantic cross-references", () => {
   });
 
   it("accepts every portable repository capability", async () => {
-    const capabilities = ["read_issue", "push_branch", "propose_change", "comment_issue", "search_issues", "read_change_request", "read_repository", "update_issue_labels", "react_issue", "update_issue_body", "update_issue_title", "publish_attachments", "merge_change_request", "comment_change_request", "read_issue_artifacts", "write_issue_artifacts"];
+    const capabilities = ["read_issue", "push_branch", "refresh_checkout", "propose_change", "comment_issue", "search_issues", "read_change_request", "read_repository", "update_issue_labels", "react_issue", "update_issue_body", "update_issue_title", "publish_attachments", "merge_change_request", "comment_change_request", "read_issue_artifacts", "write_issue_artifacts"];
     const result = await base(`workspace: [{key: source, path: ./code}]\nactions: [{key: repo, kind: gitrepo, capabilities: ${JSON.stringify(capabilities)}}]\n`);
     assert.equal(result.ok, true);
     assert.deepEqual(result.draft.actions[0].capabilities, capabilities);
+  });
+
+  it("admits checkout refresh only as a normal gitrepo action", async () => {
+    const declared = "workspace: [{key: source, path: ./code}]\nactions: [{key: repo, kind: gitrepo, capabilities: [refresh_checkout]}]\n";
+    assert.equal((await base(declared)).ok, true);
+    assert.equal((await base(declared.replace("kind: gitrepo", "kind: whatsapp"))).ok, false);
+    const result = await base(declared + "triggers: [{key: triage, label: T, kind: gitrepo, eventTypes: [issue.opened], deciderInstructions: Decide., deciderActions: [{action: repo, capabilities: [refresh_checkout]}]}]\n");
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((err) => err.field === "triggers[0].deciderActions[0].capabilities[0]"));
   });
 
   it("requires read_issue_artifacts in the same group as write_issue_artifacts", async () => {

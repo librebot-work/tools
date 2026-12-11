@@ -12,7 +12,7 @@ export function isBuiltInModelRole(role: string): role is BuiltInModelRoleId;
 export function isCustomModelRoleId(role: string): boolean;
 export function isModelRoleId(role: string): role is ModelRoleId;
 export const REPO_CAPABILITIES: readonly [
-  "read_issue", "push_branch", "propose_change", "comment_issue",
+  "read_issue", "push_branch", "refresh_checkout", "propose_change", "comment_issue",
   "search_issues", "read_change_request", "read_repository",
   "update_issue_labels", "react_issue", "update_issue_body", "update_issue_title",
   "publish_attachments", "merge_change_request", "comment_change_request",
