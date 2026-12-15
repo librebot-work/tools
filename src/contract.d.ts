@@ -15,7 +15,7 @@ export const REPO_CAPABILITIES: readonly [
   "read_issue", "push_branch", "refresh_checkout", "propose_change", "comment_issue",
   "search_issues", "read_change_request", "read_repository",
   "update_issue_labels", "react_issue", "update_issue_body", "update_issue_title",
-  "publish_attachments", "merge_change_request", "comment_change_request",
+  "publish_attachments", "merge_change_request", "approve_change_request", "comment_change_request",
   "read_issue_artifacts", "write_issue_artifacts",
 ];
 export const GITREPO_TRIGGER_EVENT_TYPES: readonly [

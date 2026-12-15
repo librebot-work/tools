@@ -218,6 +218,7 @@ Action capabilities are `read_issue`, `push_branch`, `refresh_checkout`, `propos
 `design-artifacts` branch, posts one comment with commit-addressed links, and
 optionally transitions labels after the comment is confirmed),
 `merge_change_request` (sha-guarded native merge on GitHub and GitLab),
+`approve_change_request` (GitLab-only native approval and own withdrawal),
 `comment_change_request` (replies inside an existing change-request review
 thread by thread ID; top-level change-request comments use `comment_issue`
 with `targetKind: change_request`),
@@ -244,6 +245,23 @@ API-only actions do not require workspace. Platform bindings select the provider
 connection, numeric repository identity, and optional checkout independently.
 `push_branch` and `refresh_checkout` require a bound matching checkout. Native `repo_*` tools select
 the declared group through required `action`, never a freeform repository.
+
+Declare `approve_change_request` explicitly on a `gitrepo` action group bound
+to GitLab. It is a task-only write capability; GitHub bindings do not support
+it. It requires no checkout or MCP connector, grants neither read nor merge
+access, and is not implied by another capability or a trigger binding.
+For a native review, separately grant `read_change_request` on the same
+GitLab binding. In `repo_read_change_request`, `details.changeRequest`
+reports `headSha`, `baseSha`, `startSha`, `authorId`, `draft`, `state`,
+`sourceBranch`, `targetBranch`, and `approverIds`. The `files` section returns
+`files`, `complete`, and its own `headSha`, `baseSha`, and `startSha`.
+Review only when all three refs are present and match across the sections
+and `complete === true`; otherwise withhold approval. Pass exactly the
+reviewed HEAD to `repo_approve_change_request({action, changeRequestNumber, headSha})`.
+`changeRequestNumber` is the GitLab merge request IID. The linked GitLab token
+identity performs the review writes under GitLab's approval rules.
+`repo_unapprove_change_request({action, changeRequestNumber})` withdraws only
+that identity's own approval; it cannot reset or remove anyone else's.
 
 `refresh_checkout` is a normal-task capability, not a `deciderActions` read.
 `repo_refresh_checkout({action, branch?})` refreshes the selected
@@ -519,6 +537,9 @@ recreate that configuration when a release is ready.
   0.5.6 adds a non-fatal warning when explicitly allowed WhatsApp action modes
   leave no matching read and write pair (`originating_chat` on both sides,
   or `selected_chats` with `fixed_allowlist`).
+- Unreleased: add the explicit GitLab-only `approve_change_request` capability
+  for approval at an exact reviewed HEAD and withdrawal of the token identity's
+  own approval.
 - Clock triggers use `kind: cron`, `eventTypes: [cron.tick]`, and the usual
   `key`, `label`, `deciderInstructions`, and `deciderActions`. An optional
   `schedule: { expression: "0 9 * * 1-5", timeZone: America/New_York }`

@@ -3,7 +3,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { validateFiles } from "../src/index.js";
+import { loadSchema, validateFiles } from "../src/index.js";
 
 const base = (yaml) =>
   validateFiles({
@@ -72,10 +72,18 @@ describe("semantic cross-references", () => {
   });
 
   it("accepts every portable repository capability", async () => {
-    const capabilities = ["read_issue", "push_branch", "refresh_checkout", "propose_change", "comment_issue", "search_issues", "read_change_request", "read_repository", "update_issue_labels", "react_issue", "update_issue_body", "update_issue_title", "publish_attachments", "merge_change_request", "comment_change_request", "read_issue_artifacts", "write_issue_artifacts"];
+    const capabilities = ["read_issue", "push_branch", "refresh_checkout", "propose_change", "comment_issue", "search_issues", "read_change_request", "read_repository", "update_issue_labels", "react_issue", "update_issue_body", "update_issue_title", "publish_attachments", "merge_change_request", "approve_change_request", "comment_change_request", "read_issue_artifacts", "write_issue_artifacts"];
     const result = await base(`workspace: [{key: source, path: ./code}]\nactions: [{key: repo, kind: gitrepo, capabilities: ${JSON.stringify(capabilities)}}]\n`);
     assert.equal(result.ok, true);
     assert.deepEqual(result.draft.actions[0].capabilities, capabilities);
+    const schema = await loadSchema("v1");
+    const { properties, allOf } = schema.properties.actions.items;
+    const repoCapabilities = allOf.find(({ if: condition }) =>
+      condition?.properties?.kind?.const === "gitrepo",
+    ).then.properties.capabilities.items.enum;
+    assert.deepEqual(repoCapabilities, capabilities);
+    assert.ok(properties.capabilities.maxItems >= capabilities.length);
+    assert.ok(capabilities.every((capability) => properties.capabilities.items.enum.includes(capability)));
   });
 
   it("admits checkout refresh only as a normal gitrepo action", async () => {
@@ -85,6 +93,26 @@ describe("semantic cross-references", () => {
     const result = await base(declared + "triggers: [{key: triage, label: T, kind: gitrepo, eventTypes: [issue.opened], deciderInstructions: Decide., deciderActions: [{action: repo, capabilities: [refresh_checkout]}]}]\n");
     assert.equal(result.ok, false);
     assert.ok(result.errors.some((err) => err.field === "triggers[0].deciderActions[0].capabilities[0]"));
+  });
+
+  it("admits GitLab review only as an explicit normal gitrepo write capability", async () => {
+    const declared = "actions: [{key: repo, kind: gitrepo, capabilities: [approve_change_request]}]\n";
+    const result = await base(declared);
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.draft.actions[0].capabilities, ["approve_change_request"]);
+
+    for (const kind of ["whatsapp", "google_docs", "google_sheets", "google_calendar", "google_drive"]) {
+      assert.equal((await base(declared.replace("kind: gitrepo", `kind: ${kind}`))).ok, false, kind);
+    }
+    const withdrawal = await base(declared.replace("approve_change_request", "unapprove_change_request"));
+    assert.equal(withdrawal.ok, false);
+    const decider = await base(declared + "triggers: [{key: review, label: Review, kind: gitrepo, eventTypes: [change_request.opened], deciderInstructions: Decide., deciderActions: [{action: repo, capabilities: [approve_change_request]}]}]\n");
+    assert.equal(decider.ok, false);
+    assert.ok(decider.errors.some((err) => err.field === "triggers[0].deciderActions[0].capabilities[0]"));
+
+    const without = await base(declared.replace("approve_change_request", "read_change_request, merge_change_request"));
+    assert.equal(without.ok, true);
+    assert.deepEqual(without.draft.actions[0].capabilities, ["read_change_request", "merge_change_request"]);
   });
 
   it("requires read_issue_artifacts in the same group as write_issue_artifacts", async () => {
