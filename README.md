@@ -160,7 +160,7 @@ import {
   `BUILT_IN_MODEL_ROLES` (alias), `MAX_MODEL_ROLES` (8),
   `CUSTOM_MODEL_ROLE_ID_RE`, `isBuiltInModelRole`, `isCustomModelRoleId`,
   `isModelRoleId`, plus `REPO_CAPABILITIES`, `GITREPO_TRIGGER_EVENT_TYPES`,
-  `WHATSAPP_CAPABILITIES`, `WHATSAPP_TRIGGER_EVENT_TYPES`,
+  `MESSAGING_CAPABILITIES`, `WHATSAPP_CAPABILITIES`, `WHATSAPP_TRIGGER_EVENT_TYPES`,
   `GOOGLE_ACTION_KINDS`, `GOOGLE_DOCS_CAPABILITIES`,
   `GOOGLE_SHEETS_CAPABILITIES`, `GOOGLE_CALENDAR_CAPABILITIES`,
   `GOOGLE_DRIVE_CAPABILITIES` (frozen arrays),
@@ -168,7 +168,7 @@ import {
   `validateUpgradeNote(summary, priority)` (throws a field-specific Error;
   shared with platform validation and Git history), and the derived
   `ModelRoleId` (generic string: built-in or custom),
-  `BuiltInModelRoleId`, `RepoCapability`, `WhatsAppCapability`,
+  `BuiltInModelRoleId`, `RepoCapability`, `MessagingCapability`, `WhatsAppCapability`,
   `GoogleActionKind`, `GoogleDocsCapability`, `GoogleSheetsCapability`,
   `GoogleCalendarCapability`, `UpgradePriority`,
   `GitrepoTriggerEventType`, and `WhatsAppTriggerEventType` types. The root
@@ -265,8 +265,7 @@ GitHub App event subscriptions and GitLab webhook triggers that deliver it;
 `librebot preview` prints them per trigger (`triggerProviderEvents` in
 `--json`). Repository selection belongs only in instance bindings.
 Legacy provider-specific action fields/kinds, derived IDs, and pinned trigger
-repositories are rejected. Messaging declarations are not implemented and are
-rejected by the runtime/schema.
+repositories are rejected. `messaging` is an action kind, not a trigger kind.
 
 - `authorId` and the issue/PR creator's `authorId` are stable provider user IDs.
   `isIssueAuthor` compares these IDs, not mutable logins; it is `null` when
@@ -299,7 +298,7 @@ decision; do not silently proceed with unknown or stale authority.
 
 Optional fields in `bot.yaml` constrain what the instance owner can choose.
 Omitting them allows all modes and leaves only the platform caps. Concrete
-folder, file, calendar, and WhatsApp chat or sender IDs never belong in source.
+folder, file, calendar, chat and sender IDs never belong in source.
 
 | `actions[]` kind | Field | Allowed keys |
 | --- | --- | --- |
@@ -308,6 +307,7 @@ folder, file, calendar, and WhatsApp chat or sender IDs never belong in source.
 | `google_calendar` | `calendars` | `maxCalendars`: required when `calendars` is present, cap 100 |
 | `whatsapp` with `read_messages` | `context` | `allow`: `originating_chat`, `selected_chats`; `maxChats`: cap 100 |
 | `whatsapp` with any write capability (anything other than `read_messages`) | `outbound` | `allow`: `originating_chat`, `triggering_sender`, `fixed_allowlist`; `chatKinds`: `private`, `group`; `maxChats`: cap 100 |
+| `messaging` | `context`, `outbound` | Same rules as `whatsapp`; `outbound.chatKinds` also accepts `mpim`, `private_channel`, `public_channel` |
 
 | `triggers[]` kind | Field | Allowed keys |
 | --- | --- | --- |
@@ -332,9 +332,30 @@ requires the owner to pick one Drive folder. Within each object:
   `[selected_files]` cannot declare `create_document` or `create_spreadsheet`,
   respectively: the new file would be outside the selection.
 
-## WhatsApp outbound recommendations
+## Portable messaging actions
 
-On a `kind: whatsapp` action group with a write capability, `outboundDefaults`
+Use `messaging` to let the installer choose WhatsApp or Slack via Codex. Use
+`whatsapp` when the bot requires WhatsApp-specific tools or incoming events.
+
+```yaml
+actions:
+  - key: team
+    kind: messaging
+    capabilities: [read_messages, send_text, add_reaction, remove_reaction]
+    context: { allow: [selected_chats] }
+    outbound: { allow: [fixed_allowlist], chatKinds: [private, group] }
+```
+
+`private` means one-to-one. `group` covers WhatsApp groups and Slack group
+DMs and channels. To narrow Slack destinations, use `mpim` (group DM),
+`private_channel`, or `public_channel` instead of `group`. Slack requires
+selected chats for reads and a fixed allowlist for writes. Slack threads
+belong to their parent conversation; WhatsApp uses quoted replies instead.
+Slack never starts a run on a new message or reaction.
+
+## Messaging outbound recommendations
+
+On a `messaging` or `whatsapp` action group with a write capability, `outboundDefaults`
 can suggest `maxActionsPerRun` (1–100), `rateLimit: { maxActions, windowSeconds }`
 (1–1,000 actions, 1–86,400 seconds; both keys required), and `reactionTargets`
 (`triggering_message` or `associated_messages`). The numbers must be integers.

@@ -1,6 +1,6 @@
 // Type definitions for librebot-tools (hand-written; no build step).
-import type { DeciderReadCapability, ExecutionClass, ModelRoleId, RepoCapability, WhatsAppCapability, WhatsAppOutboundDefaults, GoogleDocsCapability, GoogleSheetsCapability, GoogleCalendarCapability, GoogleDriveCapability } from "./contract.js";
-import type { DRIVE_FOLDER_ACCESS_MODES, GOOGLE_FILE_ACCESS_MODES, WHATSAPP_CONTEXT_MODES, WHATSAPP_OUTBOUND_MODES, WHATSAPP_AUDIENCE_MODES, WHATSAPP_CHAT_KINDS } from "./contract.js";
+import type { DeciderReadCapability, ExecutionClass, ModelRoleId, RepoCapability, MessagingCapability, WhatsAppCapability, WhatsAppOutboundDefaults, GoogleDocsCapability, GoogleSheetsCapability, GoogleCalendarCapability, GoogleDriveCapability } from "./contract.js";
+import type { DRIVE_FOLDER_ACCESS_MODES, GOOGLE_FILE_ACCESS_MODES, MESSAGING_CHAT_KINDS, WHATSAPP_CONTEXT_MODES, WHATSAPP_OUTBOUND_MODES, WHATSAPP_AUDIENCE_MODES, WHATSAPP_CHAT_KINDS } from "./contract.js";
 export * from "./contract.js";
 
 export interface SourceIssue {
@@ -65,6 +65,9 @@ export interface GoogleFileAccessLimit { allow?: (typeof GOOGLE_FILE_ACCESS_MODE
 export interface CalendarLimit { maxCalendars: number }
 export interface WhatsAppContextLimit { allow?: (typeof WHATSAPP_CONTEXT_MODES)[number][]; maxChats?: number }
 export interface WhatsAppOutboundLimit { allow?: (typeof WHATSAPP_OUTBOUND_MODES)[number][]; chatKinds?: (typeof WHATSAPP_CHAT_KINDS)[number][]; maxChats?: number }
+export interface MessagingOutboundLimit extends Omit<WhatsAppOutboundLimit, "chatKinds"> {
+  chatKinds?: (typeof MESSAGING_CHAT_KINDS)[number][];
+}
 export interface WhatsAppAudienceLimit { allow?: (typeof WHATSAPP_AUDIENCE_MODES)[number][]; chatTypes?: (typeof WHATSAPP_CHAT_KINDS)[number][]; maxChats?: number }
 
 export interface BotDraft extends BotUpgradeText {
@@ -84,6 +87,7 @@ export interface BotDraft extends BotUpgradeText {
   actions: Array<
     { key: string; kind: "gitrepo"; label?: string; capabilities: RepoCapability[] }
     | { key: string; kind: "whatsapp"; label?: string; capabilities: WhatsAppCapability[]; context?: WhatsAppContextLimit; outbound?: WhatsAppOutboundLimit; outboundDefaults?: WhatsAppOutboundDefaults }
+    | { key: string; kind: "messaging"; label?: string; capabilities: MessagingCapability[]; context?: WhatsAppContextLimit; outbound?: MessagingOutboundLimit; outboundDefaults?: WhatsAppOutboundDefaults }
     | { key: string; kind: "google_docs"; label?: string; capabilities: GoogleDocsCapability[]; fileAccess?: GoogleFileAccessLimit }
     | { key: string; kind: "google_sheets"; label?: string; capabilities: GoogleSheetsCapability[]; fileAccess?: GoogleFileAccessLimit }
     | { key: string; kind: "google_calendar"; label?: string; capabilities: GoogleCalendarCapability[]; calendars?: CalendarLimit }

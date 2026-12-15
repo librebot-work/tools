@@ -29,6 +29,8 @@ export const GITREPO_TRIGGER_EVENT_TYPES: readonly [
 ];
 export const GITREPO_TRIGGER_EVENT_SOURCES: Readonly<Record<GitrepoTriggerEventType, { readonly github: readonly string[]; readonly gitlab: readonly string[] }>>;
 export const WHATSAPP_CAPABILITIES: readonly ["read_messages", "send_text", "set_reaction", "remove_reaction"];
+export const MESSAGING_CAPABILITIES: readonly ["read_messages", "send_text", "add_reaction", "remove_reaction"];
+export const MESSAGING_CHAT_KINDS: readonly ["private", "group", "mpim", "private_channel", "public_channel"];
 export const WHATSAPP_REACTION_TARGETS: readonly ["triggering_message", "associated_messages"];
 export const WHATSAPP_OUTBOUND_CAPS: Readonly<{ maxActionsPerRun: 100; maxActions: 1000; windowSeconds: 86400 }>;
 export interface WhatsAppOutboundDefaults {
@@ -61,6 +63,7 @@ export type ModelRoleId = string;
 export type RepoCapability = typeof REPO_CAPABILITIES[number];
 export type GitrepoTriggerEventType = typeof GITREPO_TRIGGER_EVENT_TYPES[number];
 export type WhatsAppCapability = typeof WHATSAPP_CAPABILITIES[number];
+export type MessagingCapability = typeof MESSAGING_CAPABILITIES[number];
 export type WhatsAppTriggerEventType = typeof WHATSAPP_TRIGGER_EVENT_TYPES[number];
 export type GoogleActionKind = typeof GOOGLE_ACTION_KINDS[number];
 export type GoogleDocsCapability = typeof GOOGLE_DOCS_CAPABILITIES[number];

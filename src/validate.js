@@ -10,6 +10,7 @@ import { sha256Hex } from "./util.js";
 import {
   MAX_MODEL_ROLES, REPO_CAPABILITIES, GITREPO_TRIGGER_EVENT_TYPES,
   WHATSAPP_CAPABILITIES, WHATSAPP_TRIGGER_EVENT_TYPES,
+  MESSAGING_CAPABILITIES, MESSAGING_CHAT_KINDS,
   CRON_TRIGGER_EVENT_TYPES,
   GOOGLE_ACTION_KINDS, GOOGLE_DOCS_CAPABILITIES, GOOGLE_SHEETS_CAPABILITIES,
   GOOGLE_CALENDAR_CAPABILITIES, GOOGLE_DRIVE_CAPABILITIES,
@@ -22,12 +23,13 @@ import {
 const ACTION_CAPABILITIES = {
   gitrepo: REPO_CAPABILITIES,
   whatsapp: WHATSAPP_CAPABILITIES,
+  messaging: MESSAGING_CAPABILITIES,
   google_docs: GOOGLE_DOCS_CAPABILITIES,
   google_sheets: GOOGLE_SHEETS_CAPABILITIES,
   google_calendar: GOOGLE_CALENDAR_CAPABILITIES,
   google_drive: GOOGLE_DRIVE_CAPABILITIES,
 };
-const ACTION_KINDS = ["gitrepo", "whatsapp", ...GOOGLE_ACTION_KINDS];
+const ACTION_KINDS = ["gitrepo", "whatsapp", "messaging", ...GOOGLE_ACTION_KINDS];
 
 const ENTRY_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const INPUT_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
@@ -578,8 +580,8 @@ const SELECTION_LIMITS = {
   folderAccess: { kinds: ["google_drive"], max: "maxFolders", modes: DRIVE_FOLDER_ACCESS_MODES, selecting: "selected_folders" },
   fileAccess: { kinds: ["google_docs", "google_sheets"], max: "maxFiles", modes: GOOGLE_FILE_ACCESS_MODES, selecting: "selected_files" },
   calendars: { kinds: ["google_calendar"], max: "maxCalendars" },
-  context: { kinds: ["whatsapp"], max: "maxChats", modes: WHATSAPP_CONTEXT_MODES, selecting: "selected_chats" },
-  outbound: { kinds: ["whatsapp"], max: "maxChats", modes: WHATSAPP_OUTBOUND_MODES, selecting: "fixed_allowlist", chatField: "chatKinds" },
+  context: { kinds: ["whatsapp", "messaging"], max: "maxChats", modes: WHATSAPP_CONTEXT_MODES, selecting: "selected_chats" },
+  outbound: { kinds: ["whatsapp", "messaging"], max: "maxChats", modes: WHATSAPP_OUTBOUND_MODES, selecting: "fixed_allowlist", chatField: "chatKinds" },
   audience: { kinds: ["whatsapp"], max: "maxChats", modes: WHATSAPP_AUDIENCE_MODES, selecting: "specific", chatField: "chatTypes" },
 };
 const ACTION_SELECTION_FIELDS = ["folderAccess", "fileAccess", "calendars", "context", "outbound"];
@@ -605,14 +607,15 @@ function validateSelectionLimits(entry, fields, capabilities, path, sink, file) 
       continue;
     }
     if (capabilities && key === "context" && !capabilities.has("read_messages")) err(sink, file, field, "requires read_messages");
-    if (capabilities && key === "outbound" && !WHATSAPP_CAPABILITIES.some(cap => cap !== "read_messages" && capabilities.has(cap))) err(sink, file, field, "requires a write capability");
+    if (capabilities && key === "outbound" && !hasMessagingWriteCapability(entry.kind, capabilities)) err(sink, file, field, "requires a write capability");
     if (!isRecord(value) || (modes && Object.keys(value).length === 0)) {
       err(sink, file, field, "must be a non-empty object");
       continue;
     }
     checkKeys(value, [max, ...(modes ? ["allow"] : []), ...(chatField ? [chatField] : [])], field, sink, file);
     const validAllow = modes && value.allow !== undefined && validateSelectionModes(value.allow, modes, `${field}.allow`, sink, file);
-    const validChat = chatField && value[chatField] !== undefined && validateSelectionModes(value[chatField], WHATSAPP_CHAT_KINDS, `${field}.${chatField}`, sink, file);
+    const chatKinds = entry.kind === "messaging" ? MESSAGING_CHAT_KINDS : WHATSAPP_CHAT_KINDS;
+    const validChat = chatField && value[chatField] !== undefined && validateSelectionModes(value[chatField], chatKinds, `${field}.${chatField}`, sink, file);
     if (!modes || value[max] !== undefined) {
       const count = value[max];
       const cap = SELECTION_LIMIT_CAPS[max];
@@ -633,12 +636,17 @@ function validateSelectionLimits(entry, fields, capabilities, path, sink, file) 
   return limits;
 }
 
+function hasMessagingWriteCapability(kind, capabilities) {
+  if (kind !== "whatsapp" && kind !== "messaging") return false;
+  return ACTION_CAPABILITIES[kind].some(cap => cap !== "read_messages" && capabilities.has(cap));
+}
+
 function validateOutboundDefaults(entry, capabilities, path, sink, file) {
   const value = entry.outboundDefaults;
   if (value === undefined) return undefined;
   const field = `${path}.outboundDefaults`;
-  if (entry.kind !== "whatsapp" || !WHATSAPP_CAPABILITIES.some(cap => cap !== "read_messages" && capabilities.has(cap))) {
-    err(sink, file, field, "requires a WhatsApp write capability");
+  if (!hasMessagingWriteCapability(entry.kind, capabilities)) {
+    err(sink, file, field, entry.kind === "messaging" ? "requires a messaging write capability" : "requires a WhatsApp write capability");
     return undefined;
   }
   if (!isRecord(value)) {
@@ -683,7 +691,7 @@ export function validateActions(input, sink, file) {
     checkKeys(entry, ["key", "kind", "label", "capabilities", "outboundDefaults", ...ACTION_SELECTION_FIELDS], field, sink, file);
     const key = entryId(entry.key, `${field}.key`, sink, file);
     const label = optionalText(entry.label, `${field}.label`, 100, sink, file);
-    if (!ACTION_KINDS.includes(entry.kind)) err(sink, file, `${field}.kind`, "must be gitrepo, whatsapp, google_docs, google_sheets, google_calendar, or google_drive");
+    if (!ACTION_KINDS.includes(entry.kind)) err(sink, file, `${field}.kind`, "must be gitrepo, whatsapp, messaging, google_docs, google_sheets, google_calendar, or google_drive");
     const supported = ACTION_CAPABILITIES[entry.kind] ?? REPO_CAPABILITIES;
     if (key === undefined) return;
     if (seen.has(key)) err(sink, file, `${field}.key`, `contains duplicate key ${key}`);
@@ -717,7 +725,8 @@ export function validateActions(input, sink, file) {
       !(readModes.includes("originating_chat") && writeModes.includes("originating_chat")) &&
       !(readModes.includes("selected_chats") && writeModes.includes("fixed_allowlist"))
     ) {
-      warn(sink, file, field, `WhatsApp action "${key}" allows different modes for reading vs. sending or reacting. If you meant to use the same chat, allow originating_chat in both context and outbound, or pair context selected_chats with outbound fixed_allowlist for fixed chats.`);
+      const actionLabel = entry.kind === "messaging" ? "Messaging" : "WhatsApp";
+      warn(sink, file, field, `${actionLabel} action "${key}" allows different modes for reading vs. sending or reacting. If you meant to use the same chat, allow originating_chat in both context and outbound, or pair context selected_chats with outbound fixed_allowlist for fixed chats.`);
     }
     const outboundDefaults = validateOutboundDefaults(entry, capabilities, field, sink, file);
     out.push({ key, kind: entry.kind, ...(label === undefined ? {} : { label }), capabilities: [...capabilities], ...limits, ...(outboundDefaults === undefined ? {} : { outboundDefaults }) });
